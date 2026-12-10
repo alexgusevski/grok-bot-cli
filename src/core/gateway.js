@@ -15,7 +15,7 @@ class GatewayError extends Error {
 }
 
 // ponytail: fixed 30 s deadline and buffered byte cap; upgrade path is per-method budgets plus streaming reads.
-const GATEWAY_TIMEOUT_MS = 30000;
+const GATEWAY_TIMEOUT_MS = Number(process.env.GROK_BOT_GATEWAY_TIMEOUT_MS) || 180000;
 export const GATEWAY_MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const LIST_AGENTS_MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
 const READ_ONLY_METHODS = new Set(["listAgents", "getAgentWorkflows", "getAgentTranscriptTail", "getAgentThread"]);
