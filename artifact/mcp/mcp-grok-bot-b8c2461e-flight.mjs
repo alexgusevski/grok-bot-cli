@@ -12431,11 +12431,18 @@ var __webpack_modules__ = {
         var _core_gateway_js__rspack_import_0 = __webpack_require__("./src/core/gateway.js");
         var _core_transcript_js__rspack_import_2 = __webpack_require__("./src/core/transcript.js");
         var _core_url_policy_js__rspack_import_1 = __webpack_require__("./src/core/url-policy.js");
+        const GATEWAY_TIMEOUT_S = Math.round((Number(process.env.GROK_BOT_GATEWAY_TIMEOUT_MS) || 180000) / 1000);
+        const cleanErrorMessage = (error)=>{
+            const raw = error instanceof Error ? error.message : String(error);
+            const name = error instanceof Error ? error.name : '';
+            const text = name === 'TimeoutError' && /aborted due to timeout|signal timed out/i.test(raw) ? `Grok Bot did not answer within ${GATEWAY_TIMEOUT_S} s (the box may be waking; retry in a minute)` : raw;
+            return (0, _core_url_policy_js__rspack_import_1.fp)(text).replace(/\s*\n\s*/g, ' ').trim();
+        };
         const withRedactedErrors = async (run)=>{
             try {
                 return await run();
             } catch (error) {
-                const wrapped = new Error((0, _core_url_policy_js__rspack_import_1.fp)(error instanceof Error ? error.message : String(error)));
+                const wrapped = new Error(cleanErrorMessage(error));
                 if (error instanceof Error) Object.assign(wrapped, error, {
                     name: error.name
                 });

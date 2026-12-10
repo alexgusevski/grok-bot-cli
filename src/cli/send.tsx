@@ -12,6 +12,7 @@ import { buildEnvelope, withEnvelopeHeader } from '../core/codex-bridge.js';
 import { envCodexThreadId, withCodexSender } from '../core/sender-prefix.js';
 import { outcomeFromError } from '../core/codex/contract.js';
 import { saveHistory } from '../core/history.js';
+import { assertBatchId, recordSent, safeSend, sentBatchIds, withBatchHeader } from '../core/batch.js';
 import {
   backendFlagsSchema,
   failureDocumentSchema,
@@ -19,6 +20,8 @@ import {
 } from './_shared.js';
 
 export const config = {
+  // Gateway calls may take up to GROK_BOT_GATEWAY_TIMEOUT_MS (180 s) while the box wakes.
+  render: { maxElapsedMs: 900000 },
   description: 'Send a message to a Grok Bot bot or group by name or id.',
   exitCode: 'result',
   inputJsonSchema: {
@@ -34,7 +37,9 @@ export const config = {
         type: 'string',
       },
       dir: { description: 'Agents directory for --files mode', type: 'string' },
+      batch: { description: 'Batch id: prepends "BATCH <id> · …ignore this copy", records it in ~/.grok-bot-cli/sent.jsonl, refuses a repeat, and on 503/timeout checks the thread before resending (max 40 min)', type: 'string' },
       envelope: { description: 'Prepend the [gbot …] header', type: 'boolean' },
+      force: { description: 'With --batch: send even if this batch id was already sent', type: 'boolean' },
       files: { description: 'Force the on-disk agents store', type: 'boolean' },
       gateway: { description: 'Force the live gateway', type: 'boolean' },
       historyDir: {
@@ -67,7 +72,9 @@ export const inputSchema = backendFlagsSchema
     ...routeFields,
     replyMode: z.enum(['auto', 'manual']).optional(),
     correlationId: z.string().min(1).optional(),
+    batch: z.string().min(1).optional(),
     envelope: z.boolean().default(false),
+    force: z.boolean().default(false),
     historyDir: z.string().min(1).optional(),
     hop: z.number().int().min(0).optional(),
     message: z.array(z.string()).min(1),
@@ -82,6 +89,8 @@ const receiptSchema = z
     correlationId: z.string(),
     delivery: z.enum(['accepted', 'unknown']),
     envelopeId: z.string(),
+    batch: z.string().optional(),
+    confirmedBy: z.enum(['send', 'thread']).optional(),
     exitCode: z.literal(0),
     hop: z.number().int().min(0),
     id: z.string(),
@@ -110,16 +119,35 @@ const deliver = async (
     hop: input.hop,
     replyTo: input.replyTo,
   });
-  const message = input.message.join(' ').trim();
+  const batch = input.batch === undefined ? undefined : assertBatchId(input.batch);
+  if (batch !== undefined && !input.force && sentBatchIds().has(batch)) {
+    throw Error(`Batch ${batch} was already sent (see ~/.grok-bot-cli/sent.jsonl). Use a new batch id, or --force.`);
+  }
+  const typed = input.message.join(' ').trim();
+  const message = batch === undefined ? typed : withBatchHeader(typed, batch);
   const backend = await openBackendFromInput(input);
   // Inside a Codex terminal ($CODEX_THREAD_ID is set) say which thread is asking and how to answer.
-  const out = await backend.send(
-    input.target,
-    withCodexSender(withEnvelopeHeader(message, envelope), {
-      threadId: envCodexThreadId(),
-      cwd: input.expectedCwd ?? process.cwd(),
-    }),
-  );
+  const body = withCodexSender(withEnvelopeHeader(message, envelope), {
+    threadId: envCodexThreadId(),
+    cwd: input.expectedCwd ?? process.cwd(),
+  });
+  let out: Awaited<ReturnType<typeof backend.send>>;
+  let confirmedBy: 'send' | 'thread' | undefined;
+  if (batch === undefined) {
+    out = await backend.send(input.target, body);
+  } else {
+    // Never resend blind: after a 503/timeout, look for the batch id in the thread first.
+    let seen: Awaited<ReturnType<typeof backend.transcript>> | undefined;
+    const sent = await safeSend({
+      id: batch,
+      send: () => backend.send(input.target, body),
+      readThread: async () => (seen = await backend.transcript(input.target, 40)).transcript,
+      signal: undefined,
+    });
+    confirmedBy = sent.confirmedBy as 'send' | 'thread';
+    out = sent.out ?? { target: seen!.target, result: {}, delivery: 'accepted' };
+    recordSent({ batch, target: out.target.id, name: out.target.name, confirmedBy, ...(typeof out.messageId === 'string' ? { messageId: out.messageId } : {}) });
+  }
   saveHistory(out, {
     dir: input.historyDir,
     disabled: input.noHistory,
@@ -136,6 +164,7 @@ const deliver = async (
         ? ('accepted' as const)
         : ('unknown' as const),
     ...(typeof out.messageId === 'string' ? { messageId: out.messageId } : {}),
+    ...(batch === undefined ? {} : { batch, confirmedBy }),
     envelopeId: envelope.messageId,
     correlationId: envelope.correlationId,
     ...(input.replyTo ? { replyTo: input.replyTo } : {}),
@@ -152,6 +181,7 @@ export default async function send({
     z.infer<typeof receiptSchema> | z.infer<typeof failureDocumentSchema>;
   try {
     if (input.replyMode === 'auto' || input.codexThreadId || input.bindingId) {
+      if (input.batch !== undefined) throw Error('--batch works with plain sends only, not automatic routes');
       assertManagedSendOptions(input);
       if (input.files)
         throw Error('Automatic routes require the gateway backend');

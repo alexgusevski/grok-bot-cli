@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { backendFlagsSchema, openBackendFromInput, skillSchema } from '../_shared.js';
 
 export const config = {
+  // Gateway calls may take up to GROK_BOT_GATEWAY_TIMEOUT_MS (180 s) while the box wakes.
+  render: { maxElapsedMs: 900000 },
   description: 'List the skill library every bot in this Grok Bot shares.',
   inputJsonSchema: {
     additionalProperties: false,

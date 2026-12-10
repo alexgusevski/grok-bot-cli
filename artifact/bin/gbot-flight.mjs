@@ -8201,6 +8201,9 @@ var __webpack_modules__ = {
         var _agent_bundle_runtime__rspack_import_2 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/506.js");
         var _core_grok_approval_routes_js__rspack_import_1 = __webpack_require__("./src/core/grok-approval-routes.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'List current Grok approval cards (latest 200 entries).',
             positionals: [
                 'target'
@@ -8241,6 +8244,9 @@ var __webpack_modules__ = {
         var _agent_bundle_runtime__rspack_import_2 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/506.js");
         var _core_grok_approval_routes_js__rspack_import_1 = __webpack_require__("./src/core/grok-approval-routes.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Explicit user decision: accept a Grok request once or decline; never grant persistent permissions.',
             inputJsonSchema: {
                 type: 'object',
@@ -8295,6 +8301,9 @@ var __webpack_modules__ = {
         var _core_format_js__rspack_import_3 = __webpack_require__("./src/core/format.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Create a Grok Bot bot.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -8363,6 +8372,9 @@ var __webpack_modules__ = {
         var _core_format_js__rspack_import_4 = __webpack_require__("./src/core/format.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Delete a bot or group by id or name.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -8423,6 +8435,9 @@ var __webpack_modules__ = {
         var _core_format_js__rspack_import_4 = __webpack_require__("./src/core/format.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Show one bot or group by id or name.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -8484,6 +8499,9 @@ var __webpack_modules__ = {
         var _core_format_js__rspack_import_3 = __webpack_require__("./src/core/format.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'List Grok Bot bots (not groups).',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -8535,6 +8553,9 @@ var __webpack_modules__ = {
         var _core_format_js__rspack_import_4 = __webpack_require__("./src/core/format.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Update a bot or group profile.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -10149,14 +10170,19 @@ var __webpack_modules__ = {
     "./src/cli/doctor.tsx" (__unused_rspack_module, __webpack_exports__, __webpack_require__) {
         __webpack_require__.r(__webpack_exports__);
         var react_jsx_runtime__rspack_import_0 = __webpack_require__("./node_modules/react/jsx-runtime.react-server.js");
-        var _agent_bundle_runtime__rspack_import_6 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/506.js");
-        var zod__rspack_import_5 = __webpack_require__("./node_modules/zod/v4/classic/schemas.js");
+        var _agent_bundle_runtime__rspack_import_7 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/506.js");
+        var zod__rspack_import_6 = __webpack_require__("./node_modules/zod/v4/classic/schemas.js");
         var _core_app_session_js__rspack_import_1 = __webpack_require__("./src/core/app-session.js");
         var _core_gateway_js__rspack_import_2 = __webpack_require__("./src/core/gateway.js");
         var _core_store_js__rspack_import_3 = __webpack_require__("./src/core/store.js");
         var _shared_js__rspack_import_4 = __webpack_require__("./src/cli/_shared.ts");
+        var _core_batch_js__rspack_import_5 = __webpack_require__("./src/core/batch.js");
         const config = {
-            description: 'Show which agents root and auth sources gbot can see.',
+            render: {
+                maxElapsedMs: 900000
+            },
+            description: 'Show which agents root and auth sources gbot can see. --quiet does one live roster call and prints `ok` or `down: <reason>`.',
+            exitCode: 'result',
             inputJsonSchema: {
                 additionalProperties: false,
                 properties: {
@@ -10171,21 +10197,72 @@ var __webpack_modules__ = {
                     gateway: {
                         description: 'Force the live gateway',
                         type: 'boolean'
+                    },
+                    quiet: {
+                        description: 'One live check; print `ok` or `down: <reason>` (exit 1 when down)',
+                        type: 'boolean'
                     }
                 },
                 type: 'object'
             }
         };
-        const inputSchema = _shared_js__rspack_import_4.lK;
-        const resultSchema = zod__rspack_import_5.Ikc({
-            candidates: zod__rspack_import_5.YOg(zod__rspack_import_5.YjP()),
-            found: zod__rspack_import_5.YOg(zod__rspack_import_5.YjP()),
-            gatewayAuthPresent: zod__rspack_import_5.zMY(),
-            grokBotAppSession: zod__rspack_import_5.g1P(zod__rspack_import_5.YjP(), zod__rspack_import_5.Pq9()),
-            note: zod__rspack_import_5.YjP(),
-            resolved: zod__rspack_import_5.YjP().nullable()
+        const inputSchema = _shared_js__rspack_import_4.lK.extend({
+            quiet: zod__rspack_import_6.zMY().default(false)
         }).strict();
+        const quietSchema = zod__rspack_import_6.Ikc({
+            bots: zod__rspack_import_6.aig().int().min(0).optional(),
+            exitCode: zod__rspack_import_6.KCZ([
+                zod__rspack_import_6.euz(0),
+                zod__rspack_import_6.euz(1)
+            ]),
+            reason: zod__rspack_import_6.YjP().optional(),
+            status: zod__rspack_import_6.k5n([
+                'ok',
+                'down'
+            ])
+        }).strict();
+        const reportSchema = zod__rspack_import_6.Ikc({
+            candidates: zod__rspack_import_6.YOg(zod__rspack_import_6.YjP()),
+            found: zod__rspack_import_6.YOg(zod__rspack_import_6.YjP()),
+            gatewayAuthPresent: zod__rspack_import_6.zMY(),
+            grokBotAppSession: zod__rspack_import_6.g1P(zod__rspack_import_6.YjP(), zod__rspack_import_6.Pq9()),
+            note: zod__rspack_import_6.YjP(),
+            exitCode: zod__rspack_import_6.euz(0),
+            resolved: zod__rspack_import_6.YjP().nullable()
+        }).strict();
+        const resultSchema = zod__rspack_import_6.KCZ([
+            reportSchema,
+            quietSchema
+        ]);
+        const quietCheck = async (input)=>{
+            let value;
+            try {
+                const backend = await (0, _shared_js__rspack_import_4.FS)({
+                    ...input,
+                    gateway: input.files ? input.gateway : true
+                });
+                const bots = (await backend.list()).length;
+                value = {
+                    status: 'ok',
+                    bots,
+                    exitCode: 0
+                };
+            } catch (error) {
+                value = {
+                    status: 'down',
+                    reason: (0, _core_batch_js__rspack_import_5.nn)(error),
+                    exitCode: 1
+                };
+            }
+            return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_7.g.Result, {
+                value: value,
+                children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_7.g.Text, {
+                    children: value.status === 'ok' ? 'ok' : `down: ${value.reason}`
+                })
+            });
+        };
         async function doctor({ input }) {
+            if (input.quiet) return quietCheck(input);
             const candidates = (0, _core_store_js__rspack_import_3.ye)().filter((c)=>typeof c === 'string');
             const found = candidates.filter(_core_store_js__rspack_import_3.A8);
             let resolved = null;
@@ -10213,7 +10290,8 @@ var __webpack_modules__ = {
                 candidates,
                 gatewayAuthPresent,
                 grokBotAppSession: sessionJson,
-                note
+                note,
+                exitCode: 0
             };
             const sessionLine = grokBotAppSession.usable ? 'Grok Bot app session: usable' : grokBotAppSession.present ? `Grok Bot app session: present but unusable: ${grokBotAppSession.error}` : 'Grok Bot app session: not found';
             const text = [
@@ -10227,9 +10305,9 @@ var __webpack_modules__ = {
                 ...candidates.map((c)=>`  ${c}`),
                 note
             ].join('\n');
-            return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_6.g.Result, {
+            return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_7.g.Result, {
                 value: value,
-                children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_6.g.Text, {
+                children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_7.g.Text, {
                     children: text
                 })
             });
@@ -10250,6 +10328,9 @@ var __webpack_modules__ = {
         var _core_format_js__rspack_import_4 = __webpack_require__("./src/core/format.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Add a bot to a group.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -10315,6 +10396,9 @@ var __webpack_modules__ = {
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         var zod__rspack_import_2 = __webpack_require__("./node_modules/zod/v4/classic/schemas.js");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Create a Grok Bot group.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -10395,6 +10479,9 @@ var __webpack_modules__ = {
         var _core_format_js__rspack_import_4 = __webpack_require__("./src/core/format.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Delete a group by id or name.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -10457,6 +10544,9 @@ var __webpack_modules__ = {
         var _core_format_js__rspack_import_4 = __webpack_require__("./src/core/format.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Show one group by id or name.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -10519,6 +10609,9 @@ var __webpack_modules__ = {
         var _core_format_js__rspack_import_3 = __webpack_require__("./src/core/format.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'List Grok Bot groups.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -10570,6 +10663,9 @@ var __webpack_modules__ = {
         var _core_format_js__rspack_import_4 = __webpack_require__("./src/core/format.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Show members of a group (same payload as groups get).',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -10632,6 +10728,9 @@ var __webpack_modules__ = {
         var _core_format_js__rspack_import_4 = __webpack_require__("./src/core/format.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Remove a bot from a group.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -10697,6 +10796,9 @@ var __webpack_modules__ = {
         var _core_format_js__rspack_import_4 = __webpack_require__("./src/core/format.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: "Replace a group's member list.",
             inputJsonSchema: {
                 additionalProperties: false,
@@ -10765,6 +10867,9 @@ var __webpack_modules__ = {
         var _core_format_js__rspack_import_4 = __webpack_require__("./src/core/format.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Update a group profile (members stay on set/add/remove).',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -10848,6 +10953,9 @@ var __webpack_modules__ = {
         var zod__rspack_import_2 = __webpack_require__("./node_modules/zod/v4/classic/schemas.js");
         var _core_history_js__rspack_import_1 = __webpack_require__("./src/core/history.js");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Read the opt-in local JSONL history without contacting the gateway.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -10930,16 +11038,20 @@ var __webpack_modules__ = {
     "./src/cli/send.tsx" (__unused_rspack_module, __webpack_exports__, __webpack_require__) {
         __webpack_require__.r(__webpack_exports__);
         var react_jsx_runtime__rspack_import_0 = __webpack_require__("./node_modules/react/jsx-runtime.react-server.js");
-        var _agent_bundle_runtime__rspack_import_8 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/736.js");
-        var _agent_bundle_runtime__rspack_import_9 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/506.js");
-        var zod__rspack_import_7 = __webpack_require__("./node_modules/zod/v4/classic/schemas.js");
+        var _agent_bundle_runtime__rspack_import_9 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/736.js");
+        var _agent_bundle_runtime__rspack_import_10 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/506.js");
+        var zod__rspack_import_8 = __webpack_require__("./node_modules/zod/v4/classic/schemas.js");
         var _core_relay_routes_js__rspack_import_1 = __webpack_require__("./src/core/relay/routes.ts");
         var _core_codex_bridge_js__rspack_import_2 = __webpack_require__("./src/core/codex-bridge.js");
         var _core_sender_prefix_js__rspack_import_3 = __webpack_require__("./src/core/sender-prefix.js");
         var _core_codex_contract_js__rspack_import_4 = __webpack_require__("./src/core/codex/contract.js");
         var _core_history_js__rspack_import_5 = __webpack_require__("./src/core/history.js");
-        var _shared_js__rspack_import_6 = __webpack_require__("./src/cli/_shared.ts");
+        var _core_batch_js__rspack_import_6 = __webpack_require__("./src/core/batch.js");
+        var _shared_js__rspack_import_7 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Send a message to a Grok Bot bot or group by name or id.',
             exitCode: 'result',
             inputJsonSchema: {
@@ -10972,8 +11084,16 @@ var __webpack_modules__ = {
                         description: 'Agents directory for --files mode',
                         type: 'string'
                     },
+                    batch: {
+                        description: 'Batch id: prepends "BATCH <id> · …ignore this copy", records it in ~/.grok-bot-cli/sent.jsonl, refuses a repeat, and on 503/timeout checks the thread before resending (max 40 min)',
+                        type: 'string'
+                    },
                     envelope: {
                         description: 'Prepend the [gbot …] header',
+                        type: 'boolean'
+                    },
+                    force: {
+                        description: 'With --batch: send even if this batch id was already sent',
                         type: 'boolean'
                     },
                     files: {
@@ -11021,44 +11141,51 @@ var __webpack_modules__ = {
                 'message'
             ]
         };
-        const inputSchema = _shared_js__rspack_import_6.lK.extend({
+        const inputSchema = _shared_js__rspack_import_7.lK.extend({
             ..._core_relay_routes_js__rspack_import_1.zK,
-            replyMode: zod__rspack_import_7.k5n([
+            replyMode: zod__rspack_import_8.k5n([
                 'auto',
                 'manual'
             ]).optional(),
-            correlationId: zod__rspack_import_7.YjP().min(1).optional(),
-            envelope: zod__rspack_import_7.zMY().default(false),
-            historyDir: zod__rspack_import_7.YjP().min(1).optional(),
-            hop: zod__rspack_import_7.aig().int().min(0).optional(),
-            message: zod__rspack_import_7.YOg(zod__rspack_import_7.YjP()).min(1),
-            noHistory: zod__rspack_import_7.zMY().default(false),
-            replyTo: zod__rspack_import_7.YjP().min(1).optional(),
-            target: zod__rspack_import_7.YjP().min(1)
+            correlationId: zod__rspack_import_8.YjP().min(1).optional(),
+            batch: zod__rspack_import_8.YjP().min(1).optional(),
+            envelope: zod__rspack_import_8.zMY().default(false),
+            force: zod__rspack_import_8.zMY().default(false),
+            historyDir: zod__rspack_import_8.YjP().min(1).optional(),
+            hop: zod__rspack_import_8.aig().int().min(0).optional(),
+            message: zod__rspack_import_8.YOg(zod__rspack_import_8.YjP()).min(1),
+            noHistory: zod__rspack_import_8.zMY().default(false),
+            replyTo: zod__rspack_import_8.YjP().min(1).optional(),
+            target: zod__rspack_import_8.YjP().min(1)
         }).strict();
-        const receiptSchema = zod__rspack_import_7.Ikc({
-            correlationId: zod__rspack_import_7.YjP(),
-            delivery: zod__rspack_import_7.k5n([
+        const receiptSchema = zod__rspack_import_8.Ikc({
+            correlationId: zod__rspack_import_8.YjP(),
+            delivery: zod__rspack_import_8.k5n([
                 'accepted',
                 'unknown'
             ]),
-            envelopeId: zod__rspack_import_7.YjP(),
-            exitCode: zod__rspack_import_7.euz(0),
-            hop: zod__rspack_import_7.aig().int().min(0),
-            id: zod__rspack_import_7.YjP(),
-            kind: zod__rspack_import_7.k5n([
+            envelopeId: zod__rspack_import_8.YjP(),
+            batch: zod__rspack_import_8.YjP().optional(),
+            confirmedBy: zod__rspack_import_8.k5n([
+                'send',
+                'thread'
+            ]).optional(),
+            exitCode: zod__rspack_import_8.euz(0),
+            hop: zod__rspack_import_8.aig().int().min(0),
+            id: zod__rspack_import_8.YjP(),
+            kind: zod__rspack_import_8.k5n([
                 'bot',
                 'group'
             ]),
-            maxHops: zod__rspack_import_7.aig().int().min(0),
-            messageId: zod__rspack_import_7.YjP().optional(),
-            name: zod__rspack_import_7.YjP(),
-            replyTo: zod__rspack_import_7.YjP().optional(),
-            result: zod__rspack_import_7.g1P(zod__rspack_import_7.YjP(), zod__rspack_import_7.Pq9())
+            maxHops: zod__rspack_import_8.aig().int().min(0),
+            messageId: zod__rspack_import_8.YjP().optional(),
+            name: zod__rspack_import_8.YjP(),
+            replyTo: zod__rspack_import_8.YjP().optional(),
+            result: zod__rspack_import_8.g1P(zod__rspack_import_8.YjP(), zod__rspack_import_8.Pq9())
         }).strict();
-        const resultSchema = zod__rspack_import_7.KCZ([
+        const resultSchema = zod__rspack_import_8.KCZ([
             receiptSchema,
-            _shared_js__rspack_import_6.R9,
+            _shared_js__rspack_import_7.R9,
             _core_relay_routes_js__rspack_import_1.Ax
         ]);
         const deliver = async (input)=>{
@@ -11068,12 +11195,45 @@ var __webpack_modules__ = {
                 hop: input.hop,
                 replyTo: input.replyTo
             });
-            const message = input.message.join(' ').trim();
-            const backend = await (0, _shared_js__rspack_import_6.FS)(input);
-            const out = await backend.send(input.target, (0, _core_sender_prefix_js__rspack_import_3.Xt)((0, _core_codex_bridge_js__rspack_import_2.Mr)(message, envelope), {
+            const batch = input.batch === undefined ? undefined : (0, _core_batch_js__rspack_import_6.AT)(input.batch);
+            if (batch !== undefined && !input.force && (0, _core_batch_js__rspack_import_6.L3)().has(batch)) {
+                throw Error(`Batch ${batch} was already sent (see ~/.grok-bot-cli/sent.jsonl). Use a new batch id, or --force.`);
+            }
+            const typed = input.message.join(' ').trim();
+            const message = batch === undefined ? typed : (0, _core_batch_js__rspack_import_6.Mk)(typed, batch);
+            const backend = await (0, _shared_js__rspack_import_7.FS)(input);
+            const body = (0, _core_sender_prefix_js__rspack_import_3.Xt)((0, _core_codex_bridge_js__rspack_import_2.Mr)(message, envelope), {
                 threadId: (0, _core_sender_prefix_js__rspack_import_3.Wh)(),
                 cwd: input.expectedCwd ?? process.cwd()
-            }));
+            });
+            let out;
+            let confirmedBy;
+            if (batch === undefined) {
+                out = await backend.send(input.target, body);
+            } else {
+                let seen;
+                const sent = await (0, _core_batch_js__rspack_import_6.mz)({
+                    id: batch,
+                    send: ()=>backend.send(input.target, body),
+                    readThread: async ()=>(seen = await backend.transcript(input.target, 40)).transcript,
+                    signal: undefined
+                });
+                confirmedBy = sent.confirmedBy;
+                out = sent.out ?? {
+                    target: seen.target,
+                    result: {},
+                    delivery: 'accepted'
+                };
+                (0, _core_batch_js__rspack_import_6["if"])({
+                    batch,
+                    target: out.target.id,
+                    name: out.target.name,
+                    confirmedBy,
+                    ...typeof out.messageId === 'string' ? {
+                        messageId: out.messageId
+                    } : {}
+                });
+            }
             (0, _core_history_js__rspack_import_5.QX)(out, {
                 dir: input.historyDir,
                 disabled: input.noHistory,
@@ -11089,6 +11249,10 @@ var __webpack_modules__ = {
                 ...typeof out.messageId === 'string' ? {
                     messageId: out.messageId
                 } : {},
+                ...batch === undefined ? {} : {
+                    batch,
+                    confirmedBy
+                },
                 envelopeId: envelope.messageId,
                 correlationId: envelope.correlationId,
                 ...input.replyTo ? {
@@ -11103,6 +11267,7 @@ var __webpack_modules__ = {
             let value;
             try {
                 if (input.replyMode === 'auto' || input.codexThreadId || input.bindingId) {
+                    if (input.batch !== undefined) throw Error('--batch works with plain sends only, not automatic routes');
                     (0, _core_relay_routes_js__rspack_import_1.MB)(input);
                     if (input.files) throw Error('Automatic routes require the gateway backend');
                     const out = await (0, _core_relay_routes_js__rspack_import_1.bv)({
@@ -11115,13 +11280,13 @@ var __webpack_modules__ = {
                         requestId: input.requestId,
                         hop: input.hop,
                         correlationId: input.correlationId
-                    }, await (0, _agent_bundle_runtime__rspack_import_8.MA)());
-                    return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_9.g.Result, {
+                    }, await (0, _agent_bundle_runtime__rspack_import_9.MA)());
+                    return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_10.g.Result, {
                         value: {
                             ...out,
                             exitCode: out.delivery === 'rejected' ? 1 : 0
                         },
-                        children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_9.g.Text, {
+                        children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_10.g.Text, {
                             children: `Delivery ${out.delivery}; inspect codex bridge status for automatic reply delivery.`
                         })
                     });
@@ -11131,9 +11296,9 @@ var __webpack_modules__ = {
                 value = (0, _core_codex_contract_js__rspack_import_4.DG)(error);
             }
             const text = value.exitCode === 0 ? `Sent to ${value.kind} ${value.name} (${value.id})${value.messageId ? ` message ${value.messageId}` : ''}; envelope ${value.envelopeId}` : value.error;
-            return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_9.g.Result, {
+            return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_10.g.Result, {
                 value: value,
-                children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_9.g.Text, {
+                children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_10.g.Text, {
                     children: text
                 })
             });
@@ -11155,6 +11320,9 @@ var __webpack_modules__ = {
         var zod__rspack_import_4 = __webpack_require__("./node_modules/zod/v4/classic/schemas.js");
         var _shared_js__rspack_import_3 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Add a SKILL.md to the shared skill library. Every bot sees it.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -11219,6 +11387,9 @@ var __webpack_modules__ = {
         var zod__rspack_import_2 = __webpack_require__("./node_modules/zod/v4/classic/schemas.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'List the skill library every bot in this Grok Bot shares.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -11267,6 +11438,9 @@ var __webpack_modules__ = {
         var zod__rspack_import_2 = __webpack_require__("./node_modules/zod/v4/classic/schemas.js");
         var _shared_js__rspack_import_1 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Remove a library skill by id or name. Every bot loses it.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -11322,13 +11496,17 @@ var __webpack_modules__ = {
     "./src/cli/thread.tsx" (__unused_rspack_module, __webpack_exports__, __webpack_require__) {
         __webpack_require__.r(__webpack_exports__);
         var react_jsx_runtime__rspack_import_0 = __webpack_require__("./node_modules/react/jsx-runtime.react-server.js");
-        var _agent_bundle_runtime__rspack_import_4 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/506.js");
-        var zod__rspack_import_3 = __webpack_require__("./node_modules/zod/v4/classic/schemas.js");
-        var _core_format_js__rspack_import_5 = __webpack_require__("./src/core/format.js");
+        var _agent_bundle_runtime__rspack_import_5 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/506.js");
+        var zod__rspack_import_4 = __webpack_require__("./node_modules/zod/v4/classic/schemas.js");
+        var _core_format_js__rspack_import_6 = __webpack_require__("./src/core/format.js");
         var _core_history_js__rspack_import_1 = __webpack_require__("./src/core/history.js");
-        var _core_transcript_js__rspack_import_6 = __webpack_require__("./src/core/transcript.js");
-        var _shared_js__rspack_import_2 = __webpack_require__("./src/cli/_shared.ts");
+        var _core_transcript_js__rspack_import_7 = __webpack_require__("./src/core/transcript.js");
+        var _core_batch_js__rspack_import_2 = __webpack_require__("./src/core/batch.js");
+        var _shared_js__rspack_import_3 = __webpack_require__("./src/cli/_shared.ts");
         const config = {
+            render: {
+                maxElapsedMs: 900000
+            },
             description: 'Read the most recent messages in a Grok Bot bot or group thread.',
             inputJsonSchema: {
                 additionalProperties: false,
@@ -11348,6 +11526,18 @@ var __webpack_modules__ = {
                     full: {
                         description: 'Show full entry text in human output',
                         type: 'boolean'
+                    },
+                    grep: {
+                        description: 'Keep only entries whose text contains this string',
+                        type: 'string'
+                    },
+                    lastReply: {
+                        description: 'Keep only the last bot reply',
+                        type: 'boolean'
+                    },
+                    maxChars: {
+                        description: 'Cut each entry text to this many characters',
+                        type: 'number'
                     },
                     gateway: {
                         description: 'Force the live gateway',
@@ -11383,75 +11573,90 @@ var __webpack_modules__ = {
                 'target'
             ]
         };
-        const inputSchema = _shared_js__rspack_import_2.lK.extend({
-            after: zod__rspack_import_3.YjP().min(1).max(1024).optional(),
-            full: zod__rspack_import_3.zMY().default(false),
-            historyDir: zod__rspack_import_3.YjP().min(1).optional(),
-            limit: zod__rspack_import_3.aig().int().min(1).max(200).default(40),
-            noHistory: zod__rspack_import_3.zMY().default(false),
-            root: zod__rspack_import_3.YjP().min(1).optional(),
-            target: zod__rspack_import_3.YjP().min(1)
+        const inputSchema = _shared_js__rspack_import_3.lK.extend({
+            after: zod__rspack_import_4.YjP().min(1).max(1024).optional(),
+            full: zod__rspack_import_4.zMY().default(false),
+            grep: zod__rspack_import_4.YjP().min(1).optional(),
+            lastReply: zod__rspack_import_4.zMY().default(false),
+            maxChars: zod__rspack_import_4.aig().int().min(1).max(1000000).optional(),
+            historyDir: zod__rspack_import_4.YjP().min(1).optional(),
+            limit: zod__rspack_import_4.aig().int().min(1).max(200).default(40),
+            noHistory: zod__rspack_import_4.zMY().default(false),
+            root: zod__rspack_import_4.YjP().min(1).optional(),
+            target: zod__rspack_import_4.YjP().min(1)
         }).strict().refine((input)=>input.after === undefined || input.root === undefined, '--after cannot be combined with --root');
-        const resultSchema = zod__rspack_import_3.g1P(zod__rspack_import_3.YjP(), zod__rspack_import_3.Pq9());
+        const resultSchema = zod__rspack_import_4.g1P(zod__rspack_import_4.YjP(), zod__rspack_import_4.Pq9());
+        const trimming = (input)=>Boolean(input.grep || input.lastReply || input.maxChars);
+        const trimOut = (out, input)=>{
+            if (!trimming(input)) return out;
+            const key = out.transcript ? "transcript" : out.thread ? 'thread' : null;
+            if (!key) return out;
+            return {
+                ...out,
+                [key]: (0, _core_batch_js__rspack_import_2.Nn)(out[key], input)
+            };
+        };
         async function thread({ input }) {
-            const backend = await (0, _shared_js__rspack_import_2.FS)(input);
+            const backend = await (0, _shared_js__rspack_import_3.FS)(input);
+            const full = input.full || Boolean(input.maxChars);
             if (input.root !== undefined) {
-                const rooted = await backend.thread(input.target, input.root);
+                const rooted = trimOut(await backend.thread(input.target, input.root), input);
                 (0, _core_history_js__rspack_import_1.QX)(rooted, {
                     dir: input.historyDir,
                     disabled: input.noHistory,
                     event: 'thread',
                     rootId: input.root
                 });
-                return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_4.g.Result, {
+                return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_5.g.Result, {
                     value: rooted,
-                    children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_4.g.Text, {
-                        children: (0, _core_format_js__rspack_import_5.oZ)(rooted, {
-                            full: input.full
+                    children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_5.g.Text, {
+                        children: (0, _core_format_js__rspack_import_6.oZ)(rooted, {
+                            full
                         })
                     })
                 });
             }
-            const out = await backend.transcript(input.target, input.limit);
+            const raw = await backend.transcript(input.target, input.limit);
             if (input.after !== undefined) {
-                const delta = (0, _core_transcript_js__rspack_import_6.N3)(out.transcript, {
+                const delta = (0, _core_transcript_js__rspack_import_7.N3)(raw.transcript, {
                     after: input.after,
                     limit: input.limit
                 });
-                const selected = {
-                    ...out,
+                const selected = trimOut({
+                    ...raw,
                     transcript: {
                         entries: delta.entries
                     },
                     cursor: delta.cursor,
                     entryCount: delta.entryCount,
                     gapReset: delta.gapReset
-                };
+                }, input);
                 (0, _core_history_js__rspack_import_1.QX)(selected, {
                     dir: input.historyDir,
                     disabled: input.noHistory,
                     event: 'thread'
                 });
-                const text = (0, _core_format_js__rspack_import_5.oZ)(selected, {
-                    full: input.full
+                const text = (0, _core_format_js__rspack_import_6.oZ)(selected, {
+                    full
                 });
-                return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_4.g.Result, {
+                return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_5.g.Result, {
                     value: selected,
-                    children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_4.g.Text, {
+                    children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_5.g.Text, {
                         children: `${text}\n\ncursor: ${delta.cursor}${delta.gapReset ? ' (gap reset)' : ''}`
                     })
                 });
             }
+            const out = trimOut(raw, input);
             (0, _core_history_js__rspack_import_1.QX)(out, {
                 dir: input.historyDir,
                 disabled: input.noHistory,
                 event: 'thread'
             });
-            return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_4.g.Result, {
+            return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_5.g.Result, {
                 value: out,
-                children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_4.g.Text, {
-                    children: (0, _core_format_js__rspack_import_5.oZ)(out, {
-                        full: input.full
+                children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_5.g.Text, {
+                    children: (0, _core_format_js__rspack_import_6.oZ)(out, {
+                        full
                     })
                 })
             });
@@ -11461,6 +11666,169 @@ var __webpack_modules__ = {
         }, {
             config: config,
             inputSchema: inputSchema,
+            resultSchema: resultSchema
+        });
+    },
+    "./src/cli/wait.tsx" (__unused_rspack_module, __webpack_exports__, __webpack_require__) {
+        __webpack_require__.r(__webpack_exports__);
+        var react_jsx_runtime__rspack_import_0 = __webpack_require__("./node_modules/react/jsx-runtime.react-server.js");
+        var _agent_bundle_runtime__rspack_import_5 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/506.js");
+        var zod__rspack_import_3 = __webpack_require__("./node_modules/zod/v4/classic/schemas.js");
+        var _core_batch_js__rspack_import_1 = __webpack_require__("./src/core/batch.js");
+        var _core_transcript_js__rspack_import_4 = __webpack_require__("./src/core/transcript.js");
+        var _shared_js__rspack_import_2 = __webpack_require__("./src/cli/_shared.ts");
+        const config = {
+            description: 'Block until a bot replies to a batch: polls the thread with backoff (60 s to 5 min), retries 404/503/timeouts, prints only the first reply after the message that contains the batch id. Exit 8 on timeout.',
+            exitCode: 'result',
+            render: {
+                maxElapsedMs: 86400000
+            },
+            inputJsonSchema: {
+                additionalProperties: false,
+                properties: {
+                    batch: {
+                        description: 'Batch id the sent message contains',
+                        type: 'string'
+                    },
+                    dir: {
+                        description: 'Agents directory for --files mode',
+                        type: 'string'
+                    },
+                    files: {
+                        description: 'Force the on-disk agents store',
+                        type: 'boolean'
+                    },
+                    firstDelay: {
+                        description: 'Wait this long before the first check, e.g. 10m (default 0)',
+                        type: 'string'
+                    },
+                    gateway: {
+                        description: 'Force the live gateway',
+                        type: 'boolean'
+                    },
+                    limit: {
+                        default: 40,
+                        description: 'Thread entries read per check (1-200)',
+                        type: 'number'
+                    },
+                    target: {
+                        type: 'string'
+                    },
+                    timeout: {
+                        default: '6h',
+                        description: 'Give up after this long: 90s, 30m, 6h (max 23h)',
+                        type: 'string'
+                    }
+                },
+                required: [
+                    'target',
+                    'batch'
+                ],
+                type: 'object'
+            },
+            positionals: [
+                'target'
+            ]
+        };
+        const DURATION = /^(\d+(?:\.\d+)?)(ms|s|m|h)?$/;
+        const parseDuration = (text)=>{
+            const match = DURATION.exec(text.trim());
+            if (!match) throw new Error(`Bad duration "${text}". Use 90s, 30m or 6h.`);
+            const unit = {
+                ms: 1,
+                s: 1000,
+                m: 60000,
+                h: 3600000
+            }[match[2] ?? 's'];
+            return Math.round(Number(match[1]) * unit);
+        };
+        const duration = (max)=>zod__rspack_import_3.YjP().refine((text)=>{
+                try {
+                    const ms = parseDuration(text);
+                    return ms >= 0 && ms <= max;
+                } catch  {
+                    return false;
+                }
+            }, 'Use a duration such as 90s, 30m or 6h (max 23h)');
+        const inputSchema = _shared_js__rspack_import_2.lK.extend({
+            batch: zod__rspack_import_3.YjP().min(1),
+            firstDelay: duration(23 * 3600000).optional(),
+            limit: zod__rspack_import_3.aig().int().min(1).max(200).default(40),
+            target: zod__rspack_import_3.YjP().min(1),
+            timeout: duration(23 * 3600000).default('6h')
+        }).strict();
+        const resultSchema = zod__rspack_import_3.Ikc({
+            batch: zod__rspack_import_3.YjP(),
+            checks: zod__rspack_import_3.aig().int().min(0).optional(),
+            error: zod__rspack_import_3.YjP().optional(),
+            exitCode: zod__rspack_import_3.aig().int().min(0).max(255),
+            reply: zod__rspack_import_3.YjP().optional(),
+            replyId: zod__rspack_import_3.YjP().optional(),
+            status: zod__rspack_import_3.k5n([
+                'reply',
+                'timeout',
+                'error'
+            ])
+        }).strict();
+        async function wait({ input, signal }) {
+            let value;
+            let text;
+            try {
+                const batch = (0, _core_batch_js__rspack_import_1.AT)(input.batch);
+                const backend = await (0, _shared_js__rspack_import_2.FS)(input);
+                const out = await (0, _core_batch_js__rspack_import_1.nr)({
+                    id: batch,
+                    timeoutMs: parseDuration(input.timeout),
+                    firstDelayMs: input.firstDelay ? parseDuration(input.firstDelay) : 0,
+                    readThread: async ()=>(await backend.transcript(input.target, input.limit)).transcript,
+                    signal
+                });
+                if (out.status === 'reply') {
+                    const reply = (0, _core_transcript_js__rspack_import_4.u0)(out.entry);
+                    value = {
+                        batch,
+                        status: 'reply',
+                        reply,
+                        ...out.entry?.id ? {
+                            replyId: String(out.entry.id)
+                        } : {},
+                        checks: out.checks,
+                        exitCode: 0
+                    };
+                    text = reply;
+                } else {
+                    const why = out.lastError ? `; last error: ${(0, _core_batch_js__rspack_import_1.nn)(out.lastError)}` : '';
+                    text = `timeout: no reply to batch ${batch} after ${input.timeout} (${out.checks} checks${why})`;
+                    value = {
+                        batch,
+                        status: 'timeout',
+                        checks: out.checks,
+                        error: text,
+                        exitCode: 8
+                    };
+                }
+            } catch (error) {
+                text = `error: ${(0, _core_batch_js__rspack_import_1.nn)(error)}`;
+                value = {
+                    batch: String(input.batch),
+                    status: 'error',
+                    error: text,
+                    exitCode: 1
+                };
+            }
+            return (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_5.g.Result, {
+                value: value,
+                children: (0, react_jsx_runtime__rspack_import_0.jsx)(_agent_bundle_runtime__rspack_import_5.g.Text, {
+                    children: text
+                })
+            });
+        }
+        __webpack_require__.d(__webpack_exports__, {
+            "default": ()=>wait
+        }, {
+            config: config,
+            inputSchema: inputSchema,
+            parseDuration: parseDuration,
             resultSchema: resultSchema
         });
     },
@@ -15800,11 +16168,18 @@ var __webpack_modules__ = {
         var zod__rspack_import_2 = __webpack_require__("./node_modules/zod/v4/classic/schemas.js");
         var _core_gateway_js__rspack_import_0 = __webpack_require__("./src/core/gateway.js");
         var _core_url_policy_js__rspack_import_1 = __webpack_require__("./src/core/url-policy.js");
+        const GATEWAY_TIMEOUT_S = Math.round((Number(process.env.GROK_BOT_GATEWAY_TIMEOUT_MS) || 180000) / 1000);
+        const cleanErrorMessage = (error)=>{
+            const raw = error instanceof Error ? error.message : String(error);
+            const name = error instanceof Error ? error.name : '';
+            const text = name === 'TimeoutError' && /aborted due to timeout|signal timed out/i.test(raw) ? `Grok Bot did not answer within ${GATEWAY_TIMEOUT_S} s (the box may be waking; retry in a minute)` : raw;
+            return (0, _core_url_policy_js__rspack_import_1.fp)(text).replace(/\s*\n\s*/g, ' ').trim();
+        };
         const withRedactedErrors = async (run)=>{
             try {
                 return await run();
             } catch (error) {
-                const wrapped = new Error((0, _core_url_policy_js__rspack_import_1.fp)(error instanceof Error ? error.message : String(error)));
+                const wrapped = new Error(cleanErrorMessage(error));
                 if (error instanceof Error) Object.assign(wrapped, error, {
                     name: error.name
                 });
@@ -26203,6 +26578,230 @@ var __webpack_modules__ = {
             hd: ()=>inspectGrokBotGatewaySession
         });
     },
+    "./src/core/batch.js" (__unused_rspack___webpack_module__, __webpack_exports__, __webpack_require__) {
+        var node_fs__rspack_import_0 = __webpack_require__("node:fs");
+        var node_os__rspack_import_1 = __webpack_require__("node:os");
+        var node_path__rspack_import_2 = __webpack_require__("node:path");
+        var _transcript_js__rspack_import_3 = __webpack_require__("./src/core/transcript.js");
+        const WAIT_TIMEOUT_EXIT = 8;
+        const SEND_RETRY_MAX_MS = 40 * 60 * 1000;
+        const BACKOFF_START_MS = 60 * 1000;
+        const BACKOFF_MAX_MS = 5 * 60 * 1000;
+        function assertBatchId(id) {
+            const value = String(id ?? "").trim();
+            if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value)) {
+                throw new Error("Batch id must be 1-128 characters: letters, digits, . _ : - (no spaces).");
+            }
+            return value;
+        }
+        function batchHeader(id) {
+            return "BATCH " + id + " · if you have already seen this batch id, ignore this copy.";
+        }
+        function withBatchHeader(message, id) {
+            return message.includes("BATCH " + id) ? message : batchHeader(id) + "\n" + message;
+        }
+        function stateDir() {
+            return process.env.GBOT_STATE_DIR || (0, node_path__rspack_import_2.join)((0, node_os__rspack_import_1.homedir)(), ".grok-bot-cli");
+        }
+        function sentPath() {
+            return (0, node_path__rspack_import_2.join)(stateDir(), "sent.jsonl");
+        }
+        function sentBatchIds() {
+            const path = sentPath();
+            if (!(0, node_fs__rspack_import_0.existsSync)(path)) return new Set();
+            const ids = new Set();
+            for (const line of (0, node_fs__rspack_import_0.readFileSync)(path, "utf8").split("\n")){
+                if (!line.trim()) continue;
+                try {
+                    const row = JSON.parse(line);
+                    if (typeof row.batch === "string") ids.add(row.batch);
+                } catch  {}
+            }
+            return ids;
+        }
+        function recordSent(row) {
+            (0, node_fs__rspack_import_0.mkdirSync)(stateDir(), {
+                recursive: true,
+                mode: 448
+            });
+            (0, node_fs__rspack_import_0.appendFileSync)(sentPath(), JSON.stringify({
+                ts: new Date().toISOString(),
+                ...row
+            }) + "\n", {
+                mode: 384
+            });
+        }
+        function isUserEntry(entry) {
+            const role = String(entry?.role || entry?.kind || entry?.type || "").toLowerCase();
+            return role === "user" || role === "human" || role.includes("user-message") || role === "prompt";
+        }
+        function isReplyEntry(entry) {
+            const kind = String(entry?.kind || entry?.type || "").toLowerCase();
+            const role = String(entry?.role || "").toLowerCase();
+            return kind === "send-message" || role === "assistant" || role === "bot" || role === "agent";
+        }
+        function textEntries(transcript) {
+            return (0, _transcript_js__rspack_import_3.xw)(transcript).filter((entry)=>(0, _transcript_js__rspack_import_3.u0)(entry).trim());
+        }
+        function threadHasBatch(transcript, id) {
+            return textEntries(transcript).some((entry)=>(0, _transcript_js__rspack_import_3.u0)(entry).includes(id));
+        }
+        function batchReply(transcript, id) {
+            const entries = textEntries(transcript);
+            let at = -1;
+            for(let i = entries.length - 1; i >= 0; i -= 1){
+                if ((0, _transcript_js__rspack_import_3.u0)(entries[i]).includes(id) && isUserEntry(entries[i])) {
+                    at = i;
+                    break;
+                }
+            }
+            if (at < 0) {
+                for(let i = entries.length - 1; i >= 0; i -= 1){
+                    if ((0, _transcript_js__rspack_import_3.u0)(entries[i]).includes(id)) {
+                        at = i;
+                        break;
+                    }
+                }
+            }
+            if (at < 0) return null;
+            return entries.slice(at + 1).find(isReplyEntry) || null;
+        }
+        function isTransient(error) {
+            const status = Number(error?.status);
+            if (error?.delivery === "unknown") return true;
+            if ([
+                404,
+                408,
+                425,
+                429
+            ].includes(status) || status >= 500) return true;
+            const name = String(error?.name || "");
+            const text = String(error?.message || "");
+            return name === "TimeoutError" || name === "AbortError" || /timed? ?out|timeout|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|fetch failed|socket hang up|render elapsed/i.test(text);
+        }
+        function nextBackoff(ms) {
+            return Math.min(Math.round(ms * 1.5), BACKOFF_MAX_MS);
+        }
+        const realSleep = (ms, signal)=>new Promise((resolve, reject)=>{
+                const timer = setTimeout(resolve, ms);
+                signal?.addEventListener("abort", ()=>{
+                    clearTimeout(timer);
+                    reject(signal.reason ?? new Error("aborted"));
+                }, {
+                    once: true
+                });
+            });
+        async function waitForBatch({ readThread, id, timeoutMs, firstDelayMs = 0, sleep = realSleep, now = Date.now, signal }) {
+            const deadline = now() + timeoutMs;
+            let delay = BACKOFF_START_MS;
+            let checks1 = 0;
+            let lastError = null;
+            if (firstDelayMs > 0) await sleep(Math.min(firstDelayMs, Math.max(0, deadline - now())), signal);
+            for(;;){
+                checks1 += 1;
+                try {
+                    const entry = batchReply(await readThread(), id);
+                    if (entry) return {
+                        status: "reply",
+                        entry,
+                        checks: checks1
+                    };
+                    lastError = null;
+                } catch (error) {
+                    if (!isTransient(error)) throw error;
+                    lastError = error;
+                }
+                const left = deadline - now();
+                if (left <= 0) return {
+                    status: "timeout",
+                    checks: checks1,
+                    lastError
+                };
+                await sleep(Math.min(delay, left), signal);
+                delay = nextBackoff(delay);
+            }
+        }
+        async function safeSend({ send, readThread, id, maxMs = SEND_RETRY_MAX_MS, sleep = realSleep, now = Date.now, signal }) {
+            const deadline = now() + maxMs;
+            let delay = BACKOFF_START_MS;
+            let attempts = 0;
+            for(;;){
+                attempts += 1;
+                try {
+                    return {
+                        out: await send(),
+                        attempts,
+                        confirmedBy: "send"
+                    };
+                } catch (error) {
+                    if (!isTransient(error)) throw error;
+                    if (now() >= deadline) throw error;
+                    for(;;){
+                        await sleep(Math.min(delay, Math.max(0, deadline - now())), signal);
+                        delay = nextBackoff(delay);
+                        try {
+                            if (threadHasBatch(await readThread(), id)) return {
+                                out: null,
+                                attempts,
+                                confirmedBy: "thread"
+                            };
+                            break;
+                        } catch (readError) {
+                            if (!isTransient(readError)) throw readError;
+                            if (now() >= deadline) throw error;
+                        }
+                    }
+                    if (now() >= deadline) throw error;
+                }
+            }
+        }
+        function oneLineError(error) {
+            const status = Number(error?.status);
+            const name = String(error?.name || "");
+            let text = String(error?.message || error || "error").replace(/\s+/g, " ").trim();
+            if (name === "TimeoutError" || /operation was aborted due to timeout|signal timed out/i.test(text)) {
+                text = "timed out waiting for Grok Bot (the box may be waking; retry in a minute)";
+            }
+            if (text.length > 300) text = text.slice(0, 297) + "...";
+            return (Number.isFinite(status) && status > 0 && !text.includes(String(status)) ? status + " " : "") + text;
+        }
+        function trimTranscript(transcript, { grep, maxChars, lastReply } = {}) {
+            let entries = (0, _transcript_js__rspack_import_3.xw)(transcript);
+            if (grep) entries = entries.filter((entry)=>(0, _transcript_js__rspack_import_3.u0)(entry).includes(grep));
+            if (lastReply) {
+                const replies = entries.filter((entry)=>(0, _transcript_js__rspack_import_3.u0)(entry).trim() && isReplyEntry(entry));
+                entries = replies.length ? [
+                    replies[replies.length - 1]
+                ] : [];
+            }
+            if (maxChars && maxChars > 0) {
+                entries = entries.map((entry)=>{
+                    const text = (0, _transcript_js__rspack_import_3.u0)(entry);
+                    if (text.length <= maxChars) return entry;
+                    return {
+                        id: entry.id,
+                        role: entry.role,
+                        kind: entry.kind,
+                        text: text.slice(0, maxChars) + "… [+" + (text.length - maxChars) + " chars]"
+                    };
+                });
+            }
+            return {
+                ...transcript && typeof transcript === "object" ? transcript : {},
+                entries
+            };
+        }
+        __webpack_require__.d(__webpack_exports__, {
+            AT: ()=>assertBatchId,
+            L3: ()=>sentBatchIds,
+            Mk: ()=>withBatchHeader,
+            Nn: ()=>trimTranscript,
+            "if": ()=>recordSent,
+            mz: ()=>safeSend,
+            nn: ()=>oneLineError,
+            nr: ()=>waitForBatch
+        });
+    },
     "./src/core/claude-channel.js" (__unused_rspack___webpack_module__, __webpack_exports__, __webpack_require__) {
         var node_crypto__rspack_import_0 = __webpack_require__("node:crypto");
         var node_fs_promises__rspack_import_1 = __webpack_require__("node:fs/promises");
@@ -31717,9 +32316,9 @@ function __webpack_require__(moduleId) {
 var __webpack_exports__ = {};
 var node_worker_threads__rspack_import_0 = __webpack_require__("node:worker_threads");
 var react__rspack_import_1 = __webpack_require__("./node_modules/react/react.react-server.js");
-var _agent_bundle_runtime_flight_server__rspack_import_48 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/flight/server.js");
-var _agent_bundle_runtime__rspack_import_46 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/49.js");
-var _agent_bundle_runtime__rspack_import_47 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/736.js");
+var _agent_bundle_runtime_flight_server__rspack_import_49 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/flight/server.js");
+var _agent_bundle_runtime__rspack_import_47 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/49.js");
+var _agent_bundle_runtime__rspack_import_48 = __webpack_require__("./node_modules/@agent-bundle/runtime/dist/736.js");
 var node_url__rspack_import_2 = __webpack_require__("node:url");
 var _src_cli_approvals_list_tsx__rspack_import_3 = __webpack_require__("./src/cli/approvals/list.tsx");
 var _src_cli_approvals_respond_tsx__rspack_import_4 = __webpack_require__("./src/cli/approvals/respond.tsx");
@@ -31764,6 +32363,7 @@ var _src_cli_skills_add_tsx__rspack_import_42 = __webpack_require__("./src/cli/s
 var _src_cli_skills_list_tsx__rspack_import_43 = __webpack_require__("./src/cli/skills/list.tsx");
 var _src_cli_skills_remove_tsx__rspack_import_44 = __webpack_require__("./src/cli/skills/remove.tsx");
 var _src_cli_thread_tsx__rspack_import_45 = __webpack_require__("./src/cli/thread.tsx");
+var _src_cli_wait_tsx__rspack_import_46 = __webpack_require__("./src/cli/wait.tsx");
 const route0 = Object.assign({}, Reflect.get(_src_cli_approvals_list_tsx__rspack_import_3, 'default'), _src_cli_approvals_list_tsx__rspack_import_3);
 const route1 = Object.assign({}, Reflect.get(_src_cli_approvals_respond_tsx__rspack_import_4, 'default'), _src_cli_approvals_respond_tsx__rspack_import_4);
 const route2 = Object.assign({}, Reflect.get(_src_cli_bots_create_tsx__rspack_import_5, 'default'), _src_cli_bots_create_tsx__rspack_import_5);
@@ -31807,7 +32407,8 @@ const route39 = Object.assign({}, Reflect.get(_src_cli_skills_add_tsx__rspack_im
 const route40 = Object.assign({}, Reflect.get(_src_cli_skills_list_tsx__rspack_import_43, 'default'), _src_cli_skills_list_tsx__rspack_import_43);
 const route41 = Object.assign({}, Reflect.get(_src_cli_skills_remove_tsx__rspack_import_44, 'default'), _src_cli_skills_remove_tsx__rspack_import_44);
 const route42 = Object.assign({}, Reflect.get(_src_cli_thread_tsx__rspack_import_45, 'default'), _src_cli_thread_tsx__rspack_import_45);
-const pluginRoot = (0, _agent_bundle_runtime__rspack_import_46.E7)({
+const route43 = Object.assign({}, Reflect.get(_src_cli_wait_tsx__rspack_import_46, 'default'), _src_cli_wait_tsx__rspack_import_46);
+const pluginRoot = (0, _agent_bundle_runtime__rspack_import_47.E7)({
     fallback: (0, node_url__rspack_import_2.fileURLToPath)(new URL('..', import.meta.url)),
     stateAnchor: 'user-data'
 });
@@ -32080,6 +32681,12 @@ const routes = Object.freeze({
         kind: "cli",
         name: "thread",
         module: route42
+    }),
+    "cli:wait": Object.freeze({
+        id: "cli:wait",
+        kind: "cli",
+        name: "wait",
+        module: route43
     })
 });
 const requests = new Map();
@@ -32114,18 +32721,18 @@ const render = async (message)=>{
     };
     try {
         const cwd = process.cwd();
-        await (0, _agent_bundle_runtime__rspack_import_47.iC)({
+        await (0, _agent_bundle_runtime__rspack_import_48.iC)({
             capabilities: {
-                command: (0, _agent_bundle_runtime__rspack_import_47.hU)(),
-                filesystem: (0, _agent_bundle_runtime__rspack_import_47.hU)(),
-                network: (0, _agent_bundle_runtime__rspack_import_47.hU)(),
-                projectRoot: (0, _agent_bundle_runtime__rspack_import_47.qC)({
+                command: (0, _agent_bundle_runtime__rspack_import_48.hU)(),
+                filesystem: (0, _agent_bundle_runtime__rspack_import_48.hU)(),
+                network: (0, _agent_bundle_runtime__rspack_import_48.hU)(),
+                projectRoot: (0, _agent_bundle_runtime__rspack_import_48.qC)({
                     root: cwd
                 }, 'derived')
             },
-            host: (0, _agent_bundle_runtime__rspack_import_47.hU)('unsupported-surface'),
+            host: (0, _agent_bundle_runtime__rspack_import_48.hU)('unsupported-surface'),
             invocation: message.request,
-            lineage: (0, _agent_bundle_runtime__rspack_import_47.hU)('unsupported-surface'),
+            lineage: (0, _agent_bundle_runtime__rspack_import_48.hU)('unsupported-surface'),
             plugin: pluginRoot.identity,
             progress: {
                 report: async (update)=>{
@@ -32138,8 +32745,8 @@ const render = async (message)=>{
             },
             process: processHit,
             signal: controller.signal,
-            terminal: message.terminal === undefined ? (0, _agent_bundle_runtime__rspack_import_47.hU)('not-provided') : (0, _agent_bundle_runtime__rspack_import_47.qC)(message.terminal, 'native'),
-            workspace: (0, _agent_bundle_runtime__rspack_import_47.qC)({
+            terminal: message.terminal === undefined ? (0, _agent_bundle_runtime__rspack_import_48.hU)('not-provided') : (0, _agent_bundle_runtime__rspack_import_48.qC)(message.terminal, 'native'),
+            workspace: (0, _agent_bundle_runtime__rspack_import_48.qC)({
                 root: cwd
             }, 'derived')
         }, async ()=>{
@@ -32148,7 +32755,7 @@ const render = async (message)=>{
                 type: 'observed-render-start'
             });
             const renderStartedAt = performance.now();
-            const flight = (0, _agent_bundle_runtime_flight_server__rspack_import_48.y)(composeLayouts(observedRoute, {
+            const flight = (0, _agent_bundle_runtime_flight_server__rspack_import_49.y)(composeLayouts(observedRoute, {
                 ...message.props,
                 signal: controller.signal
             }, controller.signal), {

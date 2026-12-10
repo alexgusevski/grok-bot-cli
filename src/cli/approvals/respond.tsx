@@ -3,6 +3,8 @@ import type { CliRouteConfig, CliRouteProps } from 'agent-bundle';
 import { respondSchema as inputSchema, resultSchema, respondOperation } from '../../core/grok-approval-routes.js';
 export { inputSchema, resultSchema };
 export const config = {
+  // Gateway calls may take up to GROK_BOT_GATEWAY_TIMEOUT_MS (180 s) while the box wakes.
+  render: { maxElapsedMs: 900000 },
   description: 'Explicit user decision: accept a Grok request once or decline; never grant persistent permissions.',
   inputJsonSchema: {
     type: 'object', properties: {

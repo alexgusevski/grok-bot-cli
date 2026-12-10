@@ -6,6 +6,18 @@ import { redactSecrets } from './core/url-policy.js';
 
 export { connectGateway, getTranscriptTail, sendPrompt, transcriptDelta };
 
+const GATEWAY_TIMEOUT_S = Math.round((Number(process.env.GROK_BOT_GATEWAY_TIMEOUT_MS) || 180000) / 1000);
+
+// One clean line: a bare fetch timeout becomes a readable sentence; newlines collapse.
+export const cleanErrorMessage = (error: unknown): string => {
+  const raw = error instanceof Error ? error.message : String(error);
+  const name = error instanceof Error ? error.name : '';
+  const text = name === 'TimeoutError' && /aborted due to timeout|signal timed out/i.test(raw)
+    ? `Grok Bot did not answer within ${GATEWAY_TIMEOUT_S} s (the box may be waking; retry in a minute)`
+    : raw;
+  return redactSecrets(text).replace(/\s*\n\s*/g, ' ').trim();
+};
+
 // Hosts and the CLI print thrown error text (and stack), and a fetch or proxy failure can echo
 // a credential. Rewrap with a redacted message; keep `name` and own fields such as `reason`,
 // `delivery`, `mode`, and correlation ids so outcome documents still classify the failure.
@@ -13,7 +25,7 @@ export const withRedactedErrors = async <T>(run: () => Promise<T>): Promise<T> =
   try {
     return await run();
   } catch (error) {
-    const wrapped = new Error(redactSecrets(error instanceof Error ? error.message : String(error)));
+    const wrapped = new Error(cleanErrorMessage(error));
     if (error instanceof Error) Object.assign(wrapped, error, { name: error.name });
     throw wrapped;
   }

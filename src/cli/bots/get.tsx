@@ -6,6 +6,8 @@ import { formatRecord, summarize } from '../../core/format.js';
 import { agentSummarySchema, backendFlagsSchema, openBackendFromInput } from '../_shared.js';
 
 export const config = {
+  // Gateway calls may take up to GROK_BOT_GATEWAY_TIMEOUT_MS (180 s) while the box wakes.
+  render: { maxElapsedMs: 900000 },
   description: 'Show one bot or group by id or name.',
   inputJsonSchema: {
     additionalProperties: false,
