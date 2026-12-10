@@ -1,3 +1,5 @@
+> **Beundra fork (10 Dec 2026).** Branch `alex/fixes` = upstream 0.12.5 + PRs #169, #175, #179 + a 180 s gateway timeout (`GROK_BOT_GATEWAY_TIMEOUT_MS`). Fixes the 404 "could not be routed" on Grok Bot app 1.3+. Install: `npm i -g --ignore-scripts <clone>`. Usage rules for agents: see FORK-NOTES.md.
+
 # grok-bot-cli
 
 [![npm version](https://img.shields.io/npm/v/grok-bot-cli.svg)](https://www.npmjs.com/package/grok-bot-cli)
