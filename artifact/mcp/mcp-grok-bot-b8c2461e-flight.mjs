@@ -28561,11 +28561,29 @@ ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
         function unwrapOne(data) {
             return asRecord(data.agent || data);
         }
+        async function serverOnlyBots(session, boxRecords, signal) {
+            let data;
+            try {
+                data = await backendJson(session, "ListGrokBotAgents", {}, signal);
+            } catch  {
+                return [];
+            }
+            const known = new Set(boxRecords.map((r)=>r.id));
+            return (data?.agents || []).filter((a)=>a?.agentId && !known.has(a.agentId) && a.viewerIsOwner !== false).filter((a)=>!String(a.kind || "").endsWith("ROOM")).map((a)=>asRecord({
+                    ...a,
+                    id: a.agentId,
+                    isGroup: false
+                }));
+        }
         async function listAgents(session, { signal } = {}) {
             const data = await gatewayCall(session, "listAgents", {}, {
                 signal
             });
-            return unwrapList(data).map(asRecord).filter((r)=>r && r.id);
+            const records = unwrapList(data).map(asRecord).filter((r)=>r && r.id);
+            return [
+                ...records,
+                ...await serverOnlyBots(session, records, signal)
+            ];
         }
         function resolveFromList(records, ref) {
             const needle = String(ref).trim().toLowerCase();
@@ -28581,16 +28599,104 @@ ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
                 signal
             }), ref);
         }
+        const HARNESS_TEMPORAL = 2;
+        async function backendCreateAgent(session, fields) {
+            const clientNonce = randomUUID();
+            const data = await backendJson(session, "CreateGrokBotTemporalAgent", {
+                agentId: clientNonce,
+                name: fields.name,
+                description: fields.description,
+                title: fields.title,
+                avatarShape: fields.avatarShape || "",
+                avatarColor: fields.avatarColor || "",
+                harness: HARNESS_TEMPORAL,
+                kickstartRequested: false,
+                introductionSuppressed: true
+            });
+            if (data === null) return null;
+            if (data?.agent?.agentId !== clientNonce) {
+                throw new GatewayError("CreateGrokBotTemporalAgent did not confirm the new bot's id", {
+                    method: "CreateGrokBotTemporalAgent"
+                });
+            }
+            for(let attempt = 0; attempt < 30; attempt++){
+                const rec = (await listAgents(session)).find((r)=>r.id === clientNonce);
+                if (rec) return rec;
+                await new Promise((resolve)=>setTimeout(resolve, 1000));
+            }
+            return {
+                id: clientNonce,
+                name: fields.name,
+                description: fields.description,
+                title: fields.title,
+                isGroup: false
+            };
+        }
         async function createAgent(session, input) {
-            const data = await gatewayCall(session, "createAgent", {
+            const fields = {
                 name: input.name,
                 description: input.description || "",
                 title: input.title || "",
                 avatarShape: assertAvatar("shape", input.avatarShape, AVATAR_SHAPES),
-                avatarColor: assertAvatar("color", input.avatarColor, AVATAR_COLORS),
+                avatarColor: assertAvatar("color", input.avatarColor, AVATAR_COLORS)
+            };
+            const rec = await backendCreateAgent(session, fields);
+            if (rec) return rec;
+            return unwrapOne(await gatewayCall(session, "createAgent", {
+                ...fields,
                 origin: "user"
+            }));
+        }
+        const PROFILE_FIELDS = null && [
+            "name",
+            "description",
+            "title",
+            "avatarShape",
+            "avatarColor"
+        ];
+        async function backendJson(session, method, body, signal) {
+            const state = reconnectStates.get(session);
+            if (!state) return null;
+            const credentials = state.accountKey ? (0, _app_session_js__rspack_import_2.gF)({
+                ...state.appSessionOptions,
+                expectedAccountKey: state.accountKey
+            }) : {
+                accessToken: state.accessToken
+            };
+            if (!credentials?.accessToken) return null;
+            const url = (0, _url_policy_js__rspack_import_4.Re)(backendBase(), {
+                kind: "backend"
+            }) + "/aiserver.v1.GrokBotService/" + method;
+            const res = await fetch(url, {
+                method: "POST",
+                redirect: "error",
+                signal: gatewayDeadline(signal),
+                headers: {
+                    ...(0, _headers_js__rspack_import_1._6)(credentials.accessToken),
+                    "x-cursor-client-os": process.platform,
+                    "x-cursor-client-source": "sand-desktop",
+                    "x-ghost-mode": "true",
+                    "x-request-id": (0, node_crypto__rspack_import_0.randomUUID)(),
+                    ...credentials.teamId === undefined ? {} : {
+                        "x-cursor-team-id": credentials.teamId
+                    }
+                },
+                body: JSON.stringify(body)
             });
-            return unwrapOne(data);
+            const data = await readJson(res);
+            if (!res.ok) {
+                const detail = data.message || data.error || data.raw || res.statusText;
+                throw new GatewayError(method + " failed: " + res.status + " " + (0, _url_policy_js__rspack_import_4.fp)(String(detail).slice(0, 300)), {
+                    status: res.status,
+                    method
+                });
+            }
+            return data;
+        }
+        async function ownedServerAgentId(session, agentId) {
+            const data = await backendJson(session, "ListGrokBotAgents", {});
+            const agent = (data?.agents || []).find((a)=>a.agentId === agentId);
+            return agent && agent.viewerIsOwner !== false && agent.harness === "temporal" ? String(agent.id) : null;
         }
         async function updateAgent(session, ref, patch = {}) {
             const rec = await resolveRef(session, ref);
@@ -28604,10 +28710,35 @@ ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
             if (patch.title !== undefined) profile.title = String(patch.title);
             if (patch.avatarShape !== undefined) profile.avatarShape = assertAvatar("shape", patch.avatarShape, AVATAR_SHAPES);
             if (patch.avatarColor !== undefined) profile.avatarColor = assertAvatar("color", patch.avatarColor, AVATAR_COLORS);
-            await gatewayCall(session, "updateAgent", {
-                id: rec.id,
-                profile
-            });
+            const editedFields = PROFILE_FIELDS.filter((field)=>patch[field] !== undefined);
+            if (editedFields.length) {
+                let held = {};
+                const serverId = await ownedServerAgentId(session, rec.id);
+                if (serverId) {
+                    const changed = Object.fromEntries(editedFields.map((field)=>[
+                            field,
+                            profile[field]
+                        ]));
+                    const saved = await backendJson(session, "UpdateGrokBotAgent", {
+                        id: serverId,
+                        ...changed,
+                        partialUpdate: true
+                    });
+                    const savedAtMs = Number(saved?.agent?.updatedAtMs);
+                    held = {
+                        serverHeldFields: editedFields,
+                        ...savedAtMs > 0 ? {
+                            serverSavedAtMs: savedAtMs
+                        } : {}
+                    };
+                }
+                await gatewayCall(session, "updateAgent", {
+                    id: rec.id,
+                    profile,
+                    editedFields,
+                    ...held
+                });
+            }
             if (patch.notifyOnAgentUpdates !== undefined) {
                 await gatewayCall(session, "setAgentNotifyOnUpdates", {
                     id: rec.id,
@@ -28625,6 +28756,14 @@ ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
         }
         async function deleteAgent(session, ref) {
             const rec = await resolveRef(session, ref);
+            const serverId = rec.isGroup ? null : await ownedServerAgentId(session, rec.id);
+            if (serverId) {
+                await backendJson(session, "DeleteGrokBotAgent", {
+                    id: serverId
+                });
+                const still = (await listAgents(session)).some((r)=>r.id === rec.id);
+                if (!still) return rec;
+            }
             await gatewayCall(session, "deleteAgent", {
                 id: rec.id
             });
@@ -28729,15 +28868,43 @@ ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
                 ...memberIds
             ];
         }
+        async function backendCreateRoom(session, { name, description, memberAgentIds }) {
+            const clientNonce = randomUUID();
+            const data = await backendJson(session, "CreateGrokBotRoom", {
+                agentId: clientNonce,
+                name,
+                description,
+                memberAgentIds,
+                humanMemberUserIds: []
+            });
+            if (data === null) return null;
+            if (data?.agent?.agentId !== clientNonce) {
+                throw new GatewayError("CreateGrokBotRoom did not confirm the new group's id", {
+                    method: "CreateGrokBotRoom"
+                });
+            }
+            for(let attempt = 0; attempt < 20; attempt++){
+                const rec = (await listAgents(session)).find((r)=>r.id === clientNonce);
+                if (rec) return rec;
+                await new Promise((resolve)=>setTimeout(resolve, 1000));
+            }
+            return {
+                id: clientNonce,
+                name,
+                description,
+                memberIds: memberAgentIds,
+                isGroup: true
+            };
+        }
         async function createGroup(session, input) {
             const records = await listAgents(session);
             const memberAgentIds = normalizeMemberIds(records, input.memberIds || []);
-            const data = await gatewayCall(session, "createGroup", {
+            const fields = {
                 name: input.name,
                 description: input.description || "",
                 memberAgentIds
-            });
-            const rec = unwrapOne(data);
+            };
+            const rec = await backendCreateRoom(session, fields) ?? unwrapOne(await gatewayCall(session, "createGroup", fields));
             const extras = {};
             if (input.title) extras.title = input.title;
             if (input.avatarShape) extras.avatarShape = input.avatarShape;

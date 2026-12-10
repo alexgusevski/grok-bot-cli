@@ -1,6 +1,7 @@
 ## gbot: our fork, and how to use it cheaply (10 Dec 2026)
 
 **Status:** works. Upstream `grok-bot-cli` 0.12.5 (npm) broke on Grok Bot app 1.3+ ("404 The request could not be routed", timeouts) and the maintainer stopped merging fixes. We run our fork: `alexgusevski/grok-bot-cli`, branch `alex/fixes`, clone `~/src/grok-bot-cli`, installed with `npm i -g --ignore-scripts ~/src/grok-bot-cli`. It merges community PRs #169 (port token), #175 (descriptor v4) and #179 (1.7+ routing), plus a 180 s gateway timeout (`GROK_BOT_GATEWAY_TIMEOUT_MS`). Light security review: it only talks to `api2.cursor.sh` and the Grok Bot box, and tokens are redacted. 533/533 tests pass. Never `npm i -g grok-bot-cli` from npm: that reinstalls the broken version.
+- Bot create and delete work (10 Dec, Grok Bot 1.10): `gbot bots create --name <job> --description "<what>"` makes the bot on the backend (CreateGrokBotTemporalAgent); `gbot bots list` shows it; `gbot bots delete <job>` removes it (DeleteGrokBotAgent). Merged PR #170 (backend profile saves and group create).
 - `gbot doctor` may say "app session: not found". Ignore it: calls route through the signed-in account.
 - The first call to a sleeping bot takes about 50 s (the box wakes). Never wrap gbot in a timeout under 200 s.
 - Update the fork: `cd ~/src/grok-bot-cli && git fetch origin && git merge origin/main && npm run build && npm test`, then reinstall.

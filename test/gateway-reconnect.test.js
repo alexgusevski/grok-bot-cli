@@ -258,6 +258,7 @@ for (const operation of ["sendPrompt", "createAgent"]) {
     t.mock.method(globalThis, "fetch", async (url) => {
       if (url.endsWith("/EnsureSandBox")) { ensures++; return fresh(); }
       if (url.endsWith("/listAgents")) return Response.json(roster);
+      if (url.endsWith("/ListGrokBotAgents")) return Response.json({ agents: [] });
       writes++;
       return sleeping();
     });

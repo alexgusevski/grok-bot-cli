@@ -304,9 +304,27 @@ function unwrapOne(data) {
   return asRecord(data.agent || data);
 }
 
+// Grok Bot 1.10 keeps the bot roster on the backend: bots created there (by the app or by
+// `bots create`) are not mirrored into the box's listAgents. Merge in the account's own cloud bots
+// from ListGrokBotAgents so they can be listed, resolved and deleted. Backend errors keep the box list.
+async function serverOnlyBots(session, boxRecords, signal) {
+  let data;
+  try {
+    data = await backendJson(session, "ListGrokBotAgents", {}, signal);
+  } catch {
+    return [];
+  }
+  const known = new Set(boxRecords.map((r) => r.id));
+  return (data?.agents || [])
+    .filter((a) => a?.agentId && !known.has(a.agentId) && a.viewerIsOwner !== false)
+    .filter((a) => !String(a.kind || "").endsWith("ROOM"))
+    .map((a) => asRecord({ ...a, id: a.agentId, isGroup: false }));
+}
+
 export async function listAgents(session, { signal } = {}) {
   const data = await gatewayCall(session, "listAgents", {}, { signal });
-  return unwrapList(data).map(asRecord).filter((r) => r && r.id);
+  const records = unwrapList(data).map(asRecord).filter((r) => r && r.id);
+  return [...records, ...(await serverOnlyBots(session, records, signal))];
 }
 
 function resolveFromList(records, ref) {
@@ -323,16 +341,89 @@ export async function resolveRef(session, ref, { signal } = {}) {
   return resolveFromList(await listAgents(session, { signal }), ref);
 }
 
+// Grok Bot 1.7+ refuses the gateway's createAgent for box credentials (500 permission_denied "A Sand box
+// session is not permitted on this endpoint"). The app creates cloud bots on the backend with
+// GrokBotService/CreateGrokBotTemporalAgent (agentId = client nonce, harness TEMPORAL) and the box mirrors them.
+const HARNESS_TEMPORAL = 2; // aiserver.v1.GrokBotAgentHarnessKind.TEMPORAL
+
+async function backendCreateAgent(session, fields) {
+  const clientNonce = randomUUID();
+  const data = await backendJson(session, "CreateGrokBotTemporalAgent", {
+    agentId: clientNonce,
+    name: fields.name,
+    description: fields.description,
+    title: fields.title,
+    avatarShape: fields.avatarShape || "",
+    avatarColor: fields.avatarColor || "",
+    harness: HARNESS_TEMPORAL,
+    kickstartRequested: false,
+    introductionSuppressed: true,
+  });
+  if (data === null) return null;
+  if (data?.agent?.agentId !== clientNonce) {
+    throw new GatewayError("CreateGrokBotTemporalAgent did not confirm the new bot's id", { method: "CreateGrokBotTemporalAgent" });
+  }
+  // Wait (briefly) for the box to mirror the bot so follow-up commands can resolve it.
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const rec = (await listAgents(session)).find((r) => r.id === clientNonce);
+    if (rec) return rec;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  return { id: clientNonce, name: fields.name, description: fields.description, title: fields.title, isGroup: false };
+}
+
 export async function createAgent(session, input) {
-  const data = await gatewayCall(session, "createAgent", {
+  const fields = {
     name: input.name,
     description: input.description || "",
     title: input.title || "",
     avatarShape: assertAvatar("shape", input.avatarShape, AVATAR_SHAPES),
     avatarColor: assertAvatar("color", input.avatarColor, AVATAR_COLORS),
-    origin: "user",
+  };
+  const rec = await backendCreateAgent(session, fields);
+  if (rec) return rec;
+  return unwrapOne(await gatewayCall(session, "createAgent", { ...fields, origin: "user" }));
+}
+
+const PROFILE_FIELDS = ["name", "description", "title", "avatarShape", "avatarColor"];
+
+// Backend (Connect JSON) call with the app account's credentials; null for sessions without them
+// (GROK_BOT_GATEWAY_URL overrides), so callers fall back to the gateway alone.
+async function backendJson(session, method, body, signal) {
+  const state = reconnectStates.get(session);
+  if (!state) return null;
+  const credentials = state.accountKey
+    ? loadGrokBotAppCredentials({ ...state.appSessionOptions, expectedAccountKey: state.accountKey })
+    : { accessToken: state.accessToken };
+  if (!credentials?.accessToken) return null;
+  const url = assertAllowedCredentialUrl(backendBase(), { kind: "backend" }) + "/aiserver.v1.GrokBotService/" + method;
+  const res = await fetch(url, {
+    method: "POST",
+    redirect: "error",
+    signal: gatewayDeadline(signal),
+    headers: {
+      ...ensureSandboxHeaders(credentials.accessToken),
+      "x-cursor-client-os": process.platform,
+      "x-cursor-client-source": "sand-desktop",
+      "x-ghost-mode": "true",
+      "x-request-id": randomUUID(),
+      ...(credentials.teamId === undefined ? {} : { "x-cursor-team-id": credentials.teamId }),
+    },
+    body: JSON.stringify(body),
   });
-  return unwrapOne(data);
+  const data = await readJson(res);
+  if (!res.ok) {
+    const detail = data.message || data.error || data.raw || res.statusText;
+    throw new GatewayError(method + " failed: " + res.status + " " + redactSecrets(String(detail).slice(0, 300)), { status: res.status, method });
+  }
+  return data;
+}
+
+// The backend id of a cloud bot this account owns, or null (local bots, groups we don't own, no credentials).
+async function ownedServerAgentId(session, agentId) {
+  const data = await backendJson(session, "ListGrokBotAgents", {});
+  const agent = (data?.agents || []).find((a) => a.agentId === agentId);
+  return agent && agent.viewerIsOwner !== false && agent.harness === "temporal" ? String(agent.id) : null;
 }
 
 export async function updateAgent(session, ref, patch = {}) {
@@ -347,7 +438,20 @@ export async function updateAgent(session, ref, patch = {}) {
   if (patch.title !== undefined) profile.title = String(patch.title);
   if (patch.avatarShape !== undefined) profile.avatarShape = assertAvatar("shape", patch.avatarShape, AVATAR_SHAPES);
   if (patch.avatarColor !== undefined) profile.avatarColor = assertAvatar("color", patch.avatarColor, AVATAR_COLORS);
-  await gatewayCall(session, "updateAgent", { id: rec.id, profile });
+  // Grok Bot 1.1 keeps cloud bots' profiles on the backend: like the app, save the edited fields there
+  // first, then tell the box which fields the server now holds. A box-only write is undone by the next sync.
+  const editedFields = PROFILE_FIELDS.filter((field) => patch[field] !== undefined);
+  if (editedFields.length) {
+    let held = {};
+    const serverId = await ownedServerAgentId(session, rec.id);
+    if (serverId) {
+      const changed = Object.fromEntries(editedFields.map((field) => [field, profile[field]]));
+      const saved = await backendJson(session, "UpdateGrokBotAgent", { id: serverId, ...changed, partialUpdate: true });
+      const savedAtMs = Number(saved?.agent?.updatedAtMs);
+      held = { serverHeldFields: editedFields, ...(savedAtMs > 0 ? { serverSavedAtMs: savedAtMs } : {}) };
+    }
+    await gatewayCall(session, "updateAgent", { id: rec.id, profile, editedFields, ...held });
+  }
   if (patch.notifyOnAgentUpdates !== undefined) {
     await gatewayCall(session, "setAgentNotifyOnUpdates", { id: rec.id, isEnabled: Boolean(patch.notifyOnAgentUpdates) });
   }
@@ -360,6 +464,14 @@ export async function updateAgent(session, ref, patch = {}) {
 
 export async function deleteAgent(session, ref) {
   const rec = await resolveRef(session, ref);
+  // Cloud bots this account owns are deleted on the backend (DeleteGrokBotAgent, keyed by the server
+  // row id), as the app does; the gateway refuses box credentials for them.
+  const serverId = rec.isGroup ? null : await ownedServerAgentId(session, rec.id);
+  if (serverId) {
+    await backendJson(session, "DeleteGrokBotAgent", { id: serverId });
+    const still = (await listAgents(session)).some((r) => r.id === rec.id);
+    if (!still) return rec;
+  }
   await gatewayCall(session, "deleteAgent", { id: rec.id });
   return rec;
 }
@@ -452,15 +564,35 @@ function normalizeMemberIds(records, memberRefs) {
   return [...memberIds];
 }
 
+// Grok Bot 1.1 creates groups ("rooms") on the backend with CreateGrokBotRoom; the box mirrors them.
+// The gateway's createGroup now answers 502 "A Sand box session is not permitted" for box credentials.
+async function backendCreateRoom(session, { name, description, memberAgentIds }) {
+  const clientNonce = randomUUID();
+  const data = await backendJson(session, "CreateGrokBotRoom", {
+    agentId: clientNonce,
+    name,
+    description,
+    memberAgentIds,
+    humanMemberUserIds: [],
+  });
+  if (data === null) return null;
+  if (data?.agent?.agentId !== clientNonce) {
+    throw new GatewayError("CreateGrokBotRoom did not confirm the new group's id", { method: "CreateGrokBotRoom" });
+  }
+  // Wait (briefly) for the box to mirror the room so follow-up edits can resolve it.
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const rec = (await listAgents(session)).find((r) => r.id === clientNonce);
+    if (rec) return rec;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  return { id: clientNonce, name, description, memberIds: memberAgentIds, isGroup: true };
+}
+
 export async function createGroup(session, input) {
   const records = await listAgents(session);
   const memberAgentIds = normalizeMemberIds(records, input.memberIds || []);
-  const data = await gatewayCall(session, "createGroup", {
-    name: input.name,
-    description: input.description || "",
-    memberAgentIds,
-  });
-  const rec = unwrapOne(data);
+  const fields = { name: input.name, description: input.description || "", memberAgentIds };
+  const rec = await backendCreateRoom(session, fields) ?? unwrapOne(await gatewayCall(session, "createGroup", fields));
   const extras = {};
   if (input.title) extras.title = input.title;
   if (input.avatarShape) extras.avatarShape = input.avatarShape;
