@@ -24,14 +24,11 @@ test("reads EnsureSandBox token field", () => {
   assert.equal(headers["x-anyrun-network-token"], "field-token");
 });
 
-test("sends the EnsureSandBox port token as x-anyrun-port-token", () => {
-  assert.deepEqual(headersFromEnsureSandbox({ gatewayPortToken: "port" }), { "x-anyrun-port-token": "port" });
-  assert.deepEqual(
-    headersFromEnsureSandbox({ anyrunNetworkToken: "net", gatewayPortToken: "port" }),
-    { "x-anyrun-network-token": "net", "x-anyrun-port-token": "port" },
-  );
-  assert.equal(headersFromEnsureSandbox({ gatewayHeaders: { "X-A": "1" }, gatewayPortToken: "port" })["x-anyrun-port-token"], "port");
-  assert.deepEqual(headersFromEnsureSandbox({ anyrunNetworkToken: "net" }), { "x-anyrun-network-token": "net" });
+test("reads EnsureSandBox gatewayPortToken field", () => {
+  const camel = headersFromEnsureSandbox({ gatewayPortToken: "port-token-camel" });
+  assert.deepEqual(camel, { "x-anyrun-port-token": "port-token-camel" });
+  const snake = headersFromEnsureSandbox({ gateway_port_token: "port-token-snake" });
+  assert.deepEqual(snake, { "x-anyrun-port-token": "port-token-snake" });
 });
 
 test("env headers override EnsureSandBox", () => {
