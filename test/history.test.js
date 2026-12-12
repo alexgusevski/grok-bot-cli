@@ -19,6 +19,7 @@ async function fixture(t) {
   const home = mkdtempSync(join(tmpdir(), "gbot-history-test-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const env = { ...process.env, HOME: home, USERPROFILE: home };
+  delete env.CODEX_THREAD_ID;
   for (const key of Object.keys(env)) {
     if (/^(GROK_BOT_|CURSOR_|SAND_)/.test(key)) delete env[key];
   }

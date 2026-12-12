@@ -13,7 +13,7 @@ const exec = promisify(execFile);
 const CLI = fileURLToPath(new URL("../dist/bin/gbot.mjs", import.meta.url));
 const target = { id: "bot-1", name: "Worker" };
 
-async function fixture(t) {
+async function fixture(t, { ensureSandbox = false } = {}) {
   const home = mkdtempSync(join(tmpdir(), "gbot-batch-cli-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const env = { ...process.env, HOME: home, USERPROFILE: home };
@@ -29,8 +29,16 @@ async function fixture(t) {
     calls.push({ method: req.url, body });
     res.setHeader("Content-Type", "application/json");
     if (state.down) { res.statusCode = 503; res.end(JSON.stringify({ error: "box asleep" })); return; }
-    if (req.url === "/api/listAgents") res.end(JSON.stringify({ agents: [target] }));
-    else if (req.url === "/api/sendPrompt") {
+    if (req.url === "/aiserver.v1.GrokBotService/EnsureSandBox") {
+      res.end(JSON.stringify({ gatewayUrl: endpoint, gatewayToken: "PRIVATE_AUTH", gatewayPortToken: "route-token" }));
+    } else if (req.url === "/api/listAgents") {
+      if (ensureSandbox && req.headers["x-anyrun-port-token"] !== "route-token") {
+        res.statusCode = 404;
+        res.end(JSON.stringify({ error: "The request could not be routed" }));
+        return;
+      }
+      res.end(JSON.stringify({ agents: [target] }));
+    } else if (req.url === "/api/sendPrompt") {
       state.entries.push({ id: "u" + state.entries.length, kind: "message", role: "user", content: body.prompt ?? body.text ?? "" });
       res.end(JSON.stringify({ messageId: "m1" }));
     } else res.end(JSON.stringify({ entries: state.entries }));
@@ -38,11 +46,29 @@ async function fixture(t) {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => new Promise((resolve) => server.close(resolve)));
-  env.GROK_BOT_GATEWAY_URL = "http://127.0.0.1:" + server.address().port;
-  env.GROK_BOT_GATEWAY_TOKEN = "PRIVATE_AUTH";
+  const endpoint = "http://127.0.0.1:" + server.address().port;
+  if (ensureSandbox) {
+    env.CURSOR_API_BASE_URL = endpoint;
+    env.CURSOR_ACCESS_TOKEN = "account-token";
+  } else {
+    env.GROK_BOT_GATEWAY_URL = endpoint;
+    env.GROK_BOT_GATEWAY_TOKEN = "PRIVATE_AUTH";
+  }
   const run = (args) => exec(process.execPath, [CLI, ...args], { env }).catch((error) => error);
   return { home, calls, state, run };
 }
+
+test("built bots list routes with the port token when the desktop descriptor is missing", async (t) => {
+  const f = await fixture(t, { ensureSandbox: true });
+  const result = await f.run(["bots", "list", "--json"]);
+  assert.equal(result.code ?? 0, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).map(({ id }) => id), [target.id]);
+  assert.deepEqual(f.calls.map(({ method }) => method), [
+    "/aiserver.v1.GrokBotService/EnsureSandBox",
+    "/api/listAgents",
+    "/aiserver.v1.GrokBotService/ListGrokBotAgents",
+  ]);
+});
 
 test("send --batch prepends the header, records the id, and refuses a repeat unless --force", async (t) => {
   const f = await fixture(t);
