@@ -71,6 +71,7 @@
     "ws": "8.23.2",
     "@modelcontextprotocol/server": "$@modelcontextprotocol/server",
     "@modelcontextprotocol/client": "2.4.0",
-    "@modelcontextprotocol/node": "2.1.2"
+    "@modelcontextprotocol/node": "2.1.2",
+    "@hono/node-server": "2.1.11"
   }
 }
